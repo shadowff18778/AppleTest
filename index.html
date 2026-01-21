@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interface Apple Premium</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --modal-bg: rgba(28, 28, 30, 0.8);
+            --text-primary: #ffffff;
+            --text-secondary: #8e8e93;
+            --accent-blue: #0a84ff;
+            --accent-red: #ff453a;
+            --divider: rgba(255, 255, 255, 0.15);
+            --blur: 20px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            /* Bloquer la sélection de texte au niveau CSS */
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            perspective: 1000px;
+        }
+
+        /* Arrière-plan stylisé pour tester le flou */
+        .background-blob {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: linear-gradient(135deg, #5e5ce6, #ff2d55);
+            filter: blur(80px);
+            border-radius: 50%;
+            z-index: -1;
+            animation: move 20s infinite alternate;
+        }
+
+        @keyframes move {
+            from { transform: translate(-50%, -50%); }
+            to { transform: translate(50%, 50%); }
+        }
+
+        /* Container de la fenêtre */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            width: 100%;
+            max-width: 280px;
+            background: var(--modal-bg);
+            backdrop-filter: blur(var(--blur));
+            -webkit-backdrop-filter: blur(var(--blur));
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            transform: scale(1.2) translateY(20px);
+            opacity: 0;
+            transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+            overflow: hidden;
+            border: 0.5px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+            opacity: 1;
+        }
+
+        /* Contenu texte */
+        .modal-content {
+            padding: 24px 16px;
+            text-align: center;
+        }
+
+        .modal-title {
+            color: var(--text-primary);
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 6px;
+            letter-spacing: -0.4px;
+        }
+
+        .modal-description {
+            color: var(--text-primary);
+            font-size: 13px;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        /* Boutons */
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            border-top: 0.5px solid var(--divider);
+        }
+
+        .btn {
+            background: transparent;
+            border: none;
+            padding: 12px;
+            font-size: 17px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+            outline: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .btn:active {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .btn-not-now {
+            color: var(--accent-blue);
+            font-weight: 400;
+            border-bottom: 0.5px solid var(--divider);
+        }
+
+        .btn-yes {
+            color: var(--accent-red);
+            font-weight: 600;
+        }
+
+        /* Animation de vibration (Haptique visuelle) */
+        @keyframes haptic-shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        .haptic-feedback {
+            animation: haptic-shake 0.1s ease-in-out 2;
+        }
+
+        /* Bouton Trigger (pour la démo) */
+        #trigger-btn {
+            padding: 12px 24px;
+            background: white;
+            color: black;
+            border-radius: 99px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        #trigger-btn:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <div class="background-blob"></div>
+    
+    <button id="trigger-btn">Quitter l'app</button>
+
+    <div class="modal-overlay" id="overlay">
+        <div class="modal" id="modal">
+            <div class="modal-content">
+                <h2 class="modal-title">Quitter l'application ?</h2>
+                <p class="modal-description">Vos modifications non enregistrées seront perdues définitivement.</p>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-not-now" onclick="closeModal()">Pas maintenant</button>
+                <button class="btn btn-yes" onclick="confirmExit()">Oui, quitter</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const overlay = document.getElementById('overlay');
+        const modal = document.getElementById('modal');
+        const trigger = document.getElementById('trigger-btn');
+
+        // Bloquer les raccourcis clavier de copie (Ctrl+C, Ctrl+U, etc.)
+        document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey && (e.key === 'c' || e.key === 'u' || e.key === 's' || e.key === 'p')) {
+                e.preventDefault();
+                return false;
+            }
+        });
+
+        // Fonction pour simuler un retour haptique
+        function triggerHaptic() {
+            // Vibreur réel pour mobile (si supporté)
+            if (navigator.vibrate) {
+                navigator.vibrate([10]); 
+            }
+            // Feedback visuel (vibration légère)
+            modal.classList.add('haptic-feedback');
+            setTimeout(() => modal.classList.remove('haptic-feedback'), 200);
+        }
+
+        function openModal() {
+            overlay.classList.add('active');
+            // Petit délai pour l'effet haptique à l'ouverture
+            setTimeout(triggerHaptic, 100);
+        }
+
+        function closeModal() {
+            overlay.classList.remove('active');
+        }
+
+        function confirmExit() {
+            triggerHaptic();
+            // Simulation d'une sortie stylée
+            modal.style.transform = "scale(0.8) translateY(20px)";
+            modal.style.opacity = "0";
+            setTimeout(() => {
+                overlay.classList.remove('active');
+                setTimeout(() => {
+                    modal.style.transform = "";
+                    modal.style.opacity = "";
+                }, 400);
+            }, 200);
+        }
+
+        trigger.addEventListener('click', openModal);
+
+        // Fermer en cliquant sur l'overlay
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeModal();
+        });
+
+        // Auto-open pour la démo
+        window.onload = () => {
+            setTimeout(openModal, 800);
+        };
+    </script>
+</body>
+</html>
